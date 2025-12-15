@@ -1,0 +1,1115 @@
+source .venv/bin/activate
+streamlit run app.py
+
+import streamlit as st
+import pandas as pd
+import altair as alt
+
+# -----------------------
+# CONFIGURACIÓN BÁSICA
+# -----------------------
+st.set_page_config(
+    page_title="Fútbol Europeo Temporada 23/24 - Dashboard fútbol",
+    page_icon="⚽",
+    layout="wide"
+)
+
+st.title("⚽ Fútbol Europeo Temporada 23/24 ⚽")
+st.markdown(
+    """
+    Tablero interactivo para analizar las 5 grandes ligas europeas:
+    Premier League, LaLiga, Serie A, Bundesliga y Ligue 1.
+    """
+)
+
+# -----------------------
+# CARGA DE DATOS
+# -----------------------
+@st.cache_data
+def load_data(base_path: str = "data") -> pd.DataFrame:
+    """
+    Carga y combina los datos reales del dataset de Kaggle:
+
+    - matches.csv  → info básica del partido (IDs, fecha, ganador)
+    - leagues.csv  → nombre de la liga
+    - seasons.csv  → nombre/año de la temporada
+    - scores.csv   → goles del partido
+    - teams.csv    → nombres de equipos
+
+    Devuelve un DataFrame final con columnas estándar:
+    league, season, date, home_team, away_team, home_goals, away_goals, result, total_goals
+    """
+
+    # 1) Cargar archivos base
+    matches = pd.read_csv(f"{base_path}/matches.csv")
+    leagues = pd.read_csv(f"{base_path}/leagues.csv")
+    seasons = pd.read_csv(f"{base_path}/seasons.csv")
+    scores = pd.read_csv(f"{base_path}/scores.csv")
+    teams = pd.read_csv(f"{base_path}/teams.csv")
+
+    # --- LIMPIAR NOMBRES DE COLUMNAS (por si hay espacios o BOM) ---
+    for df_ in [matches, leagues, seasons, scores, teams]:
+        df_.columns = df_.columns.str.strip()
+
+    # 2) Renombrar columnas clave para que sea más claro
+    leagues = leagues.rename(columns={"name": "league_name"})
+    seasons = seasons.rename(columns={"year": "season_name"})
+    teams = teams.rename(columns={"name": "team_name"})
+
+    # Nos quedamos SOLO con season_id y season_name para evitar conflicto de league_id
+    seasons_small = seasons[["season_id", "season_name"]]
+
+    # 3) Preparar tabla de goles con nombres estándar
+    scores_small = (
+        scores[["match_id", "full_time_home", "full_time_away"]]
+        .rename(columns={
+            "full_time_home": "home_goals",
+            "full_time_away": "away_goals",
+        })
+    )
+
+    # 4) Unir matches + seasons (por season_id)
+    df = matches.merge(seasons_small, on="season_id", how="left")
+
+    # 5) Unir leagues (por league_id, que viene de matches y sigue llamándose league_id)
+    df = df.merge(leagues, on="league_id", how="left")
+
+    # 6) Unir goles (por match_id)
+    df = df.merge(scores_small, on="match_id", how="left")
+
+    # 7) Unir nombres de equipos (local y visitante)
+    df = df.merge(
+        teams[["team_id", "team_name"]].rename(
+            columns={"team_id": "home_team_id", "team_name": "home_team"}
+        ),
+        on="home_team_id",
+        how="left",
+    )
+
+    df = df.merge(
+        teams[["team_id", "team_name"]].rename(
+            columns={"team_id": "away_team_id", "team_name": "away_team"}
+        ),
+        on="away_team_id",
+        how="left",
+    )
+
+    # 8) Crear columnas estándar para el dashboard
+
+    # Liga y temporada (texto)
+    df["league"] = df["league_name"]
+    df["season"] = df["season_name"]
+
+    # Fecha
+    df["date"] = pd.to_datetime(df["utc_date"])
+
+    # Goles totales
+    df["total_goals"] = df["home_goals"] + df["away_goals"]
+
+    # Resultado en formato H, A, D
+    winner_map = {
+        "HOME_TEAM": "H",
+        "AWAY_TEAM": "A",
+        "DRAW": "D",
+        "HOME": "H",
+        "AWAY": "A",
+        "TIE": "D",
+    }
+    df["result"] = df["winner"].map(winner_map).fillna("D")
+
+    return df
+
+
+
+# Llamamos a la función para cargar datos
+df = load_data()
+
+# -----------------------
+# SIDEBAR: FILTROS
+# -----------------------
+st.sidebar.header("⚙️ Filtros")
+
+# Filtro por liga
+leagues = sorted(df["league"].unique())
+selected_leagues = st.sidebar.multiselect(
+    "Ligas",
+    options=leagues,
+    default=leagues  # por defecto todas
+)
+
+# Filtro por temporada
+seasons = sorted(df["season"].unique())
+selected_season = st.sidebar.selectbox(
+    "Temporada",
+    options=["Todas"] + seasons,
+    index=0  # "Todas"
+)
+
+# Filtro opcional por equipo
+all_teams = sorted(
+    pd.unique(df[["home_team", "away_team"]].values.ravel("K")).tolist()
+)
+selected_team = st.sidebar.selectbox(
+    "Equipo (opcional)",
+    options=["Todos"] + all_teams,
+    index=0
+)
+
+# -----------------------
+# APLICAR FILTROS
+# -----------------------
+filtered_df = df[df["league"].isin(selected_leagues)].copy()
+
+if selected_season != "Todas":
+    filtered_df = filtered_df[filtered_df["season"] == selected_season]
+
+if selected_team != "Todos":
+    filtered_df = filtered_df[
+        (filtered_df["home_team"] == selected_team)
+        | (filtered_df["away_team"] == selected_team)
+    ]
+
+st.caption(f"Partidos filtrados: {len(filtered_df):,}")
+
+if filtered_df.empty:
+    st.warning("No hay datos para los filtros seleccionados. Prueba con otra liga/temporada/equipo.")
+    st.stop()
+
+# -----------------------
+# MÉTRICAS RÁPIDAS
+# -----------------------
+col1, col2, col3 = st.columns(3)
+
+total_matches = len(filtered_df)
+avg_goals = filtered_df["total_goals"].mean()
+
+# Porcentaje de victorias locales vs visitantes vs empates
+if "result" in filtered_df.columns:
+    result_counts = filtered_df["result"].value_counts(normalize=True)
+    home_win_rate = result_counts.get("H", 0) * 100
+    away_win_rate = result_counts.get("A", 0) * 100
+    draw_rate = result_counts.get("D", 0) * 100
+else:
+    home_win_rate = away_win_rate = draw_rate = 0
+
+col1.metric("Partidos", f"{total_matches:,}")
+col2.metric("Goles por partido", f"{avg_goals:.2f}")
+col3.metric("Victorias locales", f"{home_win_rate:.1f}%")
+
+st.markdown("---")
+
+
+# -----------------------
+# TABS PRINCIPALES
+# -----------------------
+tab1, tab2, tab3, tab4 = st.tabs(
+    ["📅 Goles por mes", "🏟️ Ventaja en casa", "📊 Rendimiento equipos", "✨ Insights extra"]
+)
+
+
+# =======================
+# TAB 1: GOLES POR MES
+# =======================
+with tab1:
+    st.subheader("Goles por partido por mes y liga")
+
+    # Crear columna de mes (número y nombre)
+    monthly_df = filtered_df.copy()
+    monthly_df["month_num"] = monthly_df["date"].dt.month
+    monthly_df["month_name"] = monthly_df["date"].dt.month_name()
+
+    # Agrupar por mes y liga
+    goals_by_month = (
+        monthly_df
+        .groupby(["month_num", "month_name", "league"], as_index=False)
+        .agg(
+            matches=("total_goals", "count"),
+            avg_goals_per_match=("total_goals", "mean"),
+        )
+        .sort_values(["month_num", "league"])
+    )
+
+    # Orden de meses (1..12)
+    month_order = (
+        goals_by_month[["month_num", "month_name"]]
+        .drop_duplicates()
+        .sort_values("month_num")["month_name"]
+        .tolist()
+    )
+
+    chart = (
+        alt.Chart(goals_by_month)
+        .mark_line(point=True)
+        .encode(
+            x=alt.X(
+                "month_name:N",
+                title="Mes",
+                sort=month_order
+            ),
+            y=alt.Y(
+                "avg_goals_per_match:Q",
+                title="Goles por partido"
+            ),
+            color=alt.Color(
+                "league:N",
+                title="Liga"
+            ),
+            tooltip=[
+                "league",
+                "month_name",
+                alt.Tooltip("matches:Q", title="Partidos"),
+                alt.Tooltip("avg_goals_per_match:Q", title="Goles/partido", format=".2f"),
+            ],
+        )
+        .properties(width=900, height=400)
+    )
+
+    st.altair_chart(chart, use_container_width=True)
+
+    st.markdown(
+        """
+        **Interpretación:**  
+        Este gráfico muestra cómo varían los goles por partido a lo largo de los meses
+        en cada liga. Te permite comentar, por ejemplo, si en invierno se marcan menos goles,
+        si hay ligas con picos de anotación en determinados meses, o si todas siguen patrones similares.
+        """
+    )
+
+# ================================
+# 📊 TAB 2 — RESUMEN DE TEMPORADA
+# ================================
+
+with tab2:
+
+    st.header("📊 Resumen de Temporada")
+
+    # Selector de temporada
+    season_selected = st.selectbox(
+        "Selecciona una temporada:",
+        sorted(df['season_name'].unique())
+    )
+
+    df_season = df[df['season_name'] == season_selected]
+
+    st.subheader(f"Resumen general — {season_selected}")
+
+    # =============== KPIs ===================
+
+    total_matches = len(df_season)
+    total_goals = int(df_season['full_time_home'].sum() + df_season['full_time_away'].sum())
+    goals_per_match = round(total_goals / total_matches, 2)
+
+    home_wins = len(df_season[df_season['winner'] == "HOME_TEAM"])
+    away_wins = len(df_season[df_season['winner'] == "AWAY_TEAM"])
+    draws = len(df_season[df_season['winner'] == "DRAW"])
+
+    pct_home = round(home_wins / total_matches * 100, 1)
+    pct_away = round(away_wins / total_matches * 100, 1)
+    pct_draws = round(draws / total_matches * 100, 1)
+
+    col1, col2, col3 = st.columns(3)
+    with col1:
+        st.metric("📌 Partidos totales", total_matches)
+        st.metric("⚽ Goles totales", total_goals)
+
+    with col2:
+        st.metric("⚽ Goles por partido", goals_per_match)
+        st.metric("🏠 % Victorias local", f"{pct_home}%")
+
+    with col3:
+        st.metric("🚶‍♂️ % Empates", f"{pct_draws}%")
+        st.metric("🛫 % Victorias visitante", f"{pct_away}%")
+
+    st.markdown("---")
+
+    # ============================
+    # 📊 Partidos por liga
+    # ============================
+
+    st.subheader("📈 Partidos por liga")
+
+    matches_by_league = (
+        df_season.groupby("league_name")
+        .size()
+        .reset_index(name="matches")
+    )
+
+    chart_matches = (
+        alt.Chart(matches_by_league)
+        .mark_bar()
+        .encode(
+            x=alt.X("league_name:N", title="Liga"),
+            y=alt.Y("matches:Q", title="Partidos"),
+            color="league_name:N",
+            tooltip=["league_name", "matches"]
+        )
+    )
+
+    st.altair_chart(chart_matches, use_container_width=True)
+
+    # ============================
+    # ⚽ Goles por liga
+    # ============================
+
+    st.subheader("⚽ Goles totales por liga")
+
+    goals_by_league = (
+        df_season.assign(goals=df_season['full_time_home'] + df_season['full_time_away'])
+        .groupby("league_name")["goals"]
+        .sum()
+        .reset_index()
+    )
+
+    chart_goals = (
+        alt.Chart(goals_by_league)
+        .mark_bar()
+        .encode(
+            x="league_name:N",
+            y="goals:Q",
+            color="league_name:N",
+            tooltip=["league_name", "goals"]
+        )
+    )
+
+    st.altair_chart(chart_goals, use_container_width=True)
+
+    # ============================
+    # ⚽ Media de goles por liga
+    # ============================
+
+    st.subheader("📉 Media de goles por partido por liga")
+
+    gpm_by_league = (
+        df_season.assign(goals=df_season['full_time_home'] + df_season['full_time_away'])
+        .groupby("league_name")["goals"]
+        .mean()
+        .reset_index(name="goals_per_match")
+    )
+
+    chart_gpm = (
+        alt.Chart(gpm_by_league)
+        .mark_line(point=True)
+        .encode(
+            x="league_name:N",
+            y="goals_per_match:Q",
+            color="league_name:N",
+            tooltip=["league_name", "goals_per_match"]
+        )
+    )
+
+    st.altair_chart(chart_gpm, use_container_width=True)
+
+    # ============================
+    # 📊 Distribución de resultados por liga
+    # ============================
+
+    st.subheader("📊 Distribución de resultados por liga")
+
+    results_distribution = (
+        df_season.groupby(["league_name", "winner"])
+        .size()
+        .reset_index(name="count")
+    )
+
+    chart_results = (
+        alt.Chart(results_distribution)
+        .mark_bar()
+        .encode(
+            x="league_name:N",
+            y="count:Q",
+            color="winner:N",
+            column="winner:N",
+            tooltip=["league_name", "winner", "count"]
+        )
+    )
+
+    st.altair_chart(chart_results, use_container_width=True)
+
+    # ============================
+    # 🏆 Ranking ofensivo por liga
+    # ============================
+
+    st.subheader("🏆 Top 10 equipos más goleadores")
+
+    top_attack = (
+        df_season.assign(goals=df_season['full_time_home'] + df_season['full_time_away'])
+        .groupby("team_name")["goals"]
+        .sum()
+        .reset_index()
+        .sort_values("goals", ascending=False)
+        .head(10)
+    )
+
+    chart_attack = (
+        alt.Chart(top_attack)
+        .mark_bar()
+        .encode(
+            x="goals:Q",
+            y=alt.Y("team_name:N", sort="-x"),
+            color="team_name:N",
+            tooltip=["team_name", "goals"]
+        )
+    )
+
+    st.altair_chart(chart_attack, use_container_width=True)
+
+    st.markdown("---")
+
+    # ============================
+    # Comentario automático
+    # ============================
+
+    st.subheader("📝 Análisis automático")
+
+    st.write(f"""
+    En la temporada **{season_selected}**, se disputaron **{total_matches} partidos** con un total de **{total_goals} goles**,
+    lo que representa una media de **{goals_per_match} goles por encuentro**.
+    
+    El equipo local ganó en **{pct_home}%** de los partidos, mientras que el visitante lo hizo en **{pct_away}%**.
+    Los empates representaron un **{pct_draws}%** del total.
+
+    La liga con más partidos jugados y la media de goles por partido permiten analizar diferencias tácticas entre países
+    y cómo evolucionan los estilos de juego entre temporadas.
+    """)
+
+
+
+# =======================
+# TAB 2: VENTAJA EN CASA POR MES Y POR ESTACIÓN
+# =======================
+with tab2:
+    st.subheader("Ventaja de jugar en casa según el mes (por liga)")
+
+    # --------- 2.1 Ventaja mensual por liga (como ya teníamos) ---------
+    temp_df = filtered_df.copy()
+    temp_df["month_num"] = temp_df["date"].dt.month
+    temp_df["month_name"] = temp_df["date"].dt.month_name()
+
+    results_monthly = (
+        temp_df
+        .groupby(["league", "month_num", "month_name", "result"])
+        .size()
+        .reset_index(name="matches")
+    )
+
+    results_monthly["total_month"] = (
+        results_monthly.groupby(["league", "month_num"])["matches"].transform("sum")
+    )
+    results_monthly["pct"] = (
+        results_monthly["matches"] / results_monthly["total_month"] * 100
+    )
+
+    results_monthly["result"] = pd.Categorical(
+        results_monthly["result"],
+        categories=["H", "D", "A"],
+        ordered=True
+    )
+
+    month_order = (
+        results_monthly[["month_num", "month_name"]]
+        .drop_duplicates()
+        .sort_values("month_num")["month_name"]
+        .tolist()
+    )
+
+    st.markdown("### 2.1. Comportamiento mensual en una liga concreta")
+
+    liga_mes = st.selectbox(
+        "Liga (para el análisis mensual):",
+        options=sorted(results_monthly["league"].unique()),
+        key="liga_mes"
+    )
+
+    df_liga_mes = results_monthly[results_monthly["league"] == liga_mes]
+
+    chart2_mes = (
+        alt.Chart(df_liga_mes)
+        .mark_line(point=True)
+        .encode(
+            x=alt.X("month_name:N", title="Mes", sort=month_order),
+            y=alt.Y("pct:Q", title="Porcentaje de partidos"),
+            color=alt.Color(
+                "result:N",
+                title="Resultado (H=local, D=empate, A=visitante)",
+                scale=alt.Scale(
+                    domain=["H", "D", "A"],
+                    range=["#FF7B7B", "#1E90FF", "#87CEFA"]
+                )
+            ),
+            tooltip=[
+                "league",
+                "month_name",
+                alt.Tooltip("result:N", title="Resultado"),
+                alt.Tooltip("pct:Q", title="Porcentaje", format=".1f"),
+                alt.Tooltip("matches:Q", title="Partidos"),
+            ],
+        )
+        .properties(width=900, height=350)
+    )
+
+    st.altair_chart(chart2_mes, use_container_width=True)
+
+    st.markdown(
+        f"""
+        En este gráfico ves cómo cambian las victorias locales (H), empates (D) 
+        y victorias visitantes (A) en **{liga_mes}** a lo largo de los meses.
+        """
+    )
+
+    st.markdown("---")
+
+    # --------- 2.2 Ventaja según estación del año: global + por liga ---------
+
+    st.markdown("### 2.2. Resultados por estación del año (global y por liga)")
+
+    extra_df = filtered_df.copy()
+    m = extra_df["date"].dt.month
+
+    def month_to_season(m_):
+        if m_ in [12, 1, 2]:
+            return "Invierno"
+        elif m_ in [3, 4, 5]:
+            return "Primavera"
+        elif m_ in [6, 7, 8]:
+            return "Verano"
+        else:
+            return "Otoño"
+
+    extra_df["season_label"] = m.apply(month_to_season)
+
+    # Conteo por liga, estación y resultado
+    season_results = (
+        extra_df
+        .groupby(["league", "season_label", "result"])
+        .size()
+        .reset_index(name="matches")
+    )
+
+    # ---- 2.2.a Global (todas las ligas juntas) ----
+    global_season = (
+        season_results
+        .groupby(["season_label", "result"], as_index=False)["matches"]
+        .sum()
+    )
+
+    global_season["total_season"] = (
+        global_season.groupby("season_label")["matches"].transform("sum")
+    )
+    global_season["pct"] = (
+        global_season["matches"] / global_season["total_season"] * 100
+    )
+
+    global_season["result"] = pd.Categorical(
+        global_season["result"],
+        categories=["H", "D", "A"],
+        ordered=True
+    )
+
+    season_order = ["Invierno", "Primavera", "Verano", "Otoño"]
+
+    st.markdown("#### Global: todas las ligas combinadas")
+
+    chart_season_global = (
+        alt.Chart(global_season)
+        .mark_bar()
+        .encode(
+            x=alt.X("season_label:N", title="Estación", sort=season_order),
+            y=alt.Y("pct:Q", title="% de partidos"),
+            color=alt.Color(
+                "result:N",
+                title="Resultado",
+                scale=alt.Scale(
+                    domain=["H", "D", "A"],
+                    range=["#FF7B7B", "#1E90FF", "#87CEFA"]
+                )
+            ),
+            tooltip=[
+                "season_label",
+                alt.Tooltip("result:N", title="Resultado"),
+                alt.Tooltip("pct:Q", title="Porcentaje", format=".1f"),
+                alt.Tooltip("matches:Q", title="Partidos"),
+            ],
+        )
+        .properties(width=900, height=300)
+    )
+
+    st.altair_chart(chart_season_global, use_container_width=True)
+
+    # ---- 2.2.b Por liga concreta ----
+    st.markdown("#### Desglose por estación en una liga concreta")
+
+    liga_est = st.selectbox(
+        "Liga (para el análisis por estación):",
+        options=sorted(season_results["league"].unique()),
+        key="liga_est"
+    )
+
+    liga_season = season_results[season_results["league"] == liga_est].copy()
+    liga_season["total_season"] = (
+        liga_season.groupby("season_label")["matches"].transform("sum")
+    )
+    liga_season["pct"] = liga_season["matches"] / liga_season["total_season"] * 100
+    liga_season["result"] = pd.Categorical(
+        liga_season["result"],
+        categories=["H", "D", "A"],
+        ordered=True
+    )
+
+    chart_season_liga = (
+        alt.Chart(liga_season)
+        .mark_bar()
+        .encode(
+            x=alt.X("season_label:N", title="Estación", sort=season_order),
+            y=alt.Y("pct:Q", title="% de partidos"),
+            color=alt.Color(
+                "result:N",
+                title="Resultado",
+                scale=alt.Scale(
+                    domain=["H", "D", "A"],
+                    range=["#FF7B7B", "#1E90FF", "#87CEFA"]
+                )
+            ),
+            tooltip=[
+                "league",
+                "season_label",
+                alt.Tooltip("result:N", title="Resultado"),
+                alt.Tooltip("pct:Q", title="Porcentaje", format=".1f"),
+                alt.Tooltip("matches:Q", title="Partidos"),
+            ],
+        )
+        .properties(width=900, height=300)
+    )
+
+    st.altair_chart(chart_season_liga, use_container_width=True)
+
+    st.markdown(
+        f"""
+        Con este desglose por estación puedes comentar, por ejemplo, si en **{liga_est}** 
+        la ventaja de jugar en casa aumenta en invierno, si hay más empates en una estación 
+        concreta, o si la liga es bastante estable a lo largo del año.
+        """
+    )
+
+
+# ===========================
+# TAB 3: RENDIMIENTO EQUIPOS
+# ===========================
+with tab3:
+    st.subheader("Ataque vs puntos por equipo")
+
+    # Datos desde el punto de vista del equipo local
+    home_rows = filtered_df[
+        ["season", "league", "home_team", "home_goals", "away_goals", "result"]
+    ].copy()
+    home_rows.rename(
+        columns={
+            "home_team": "team",
+            "home_goals": "goals_for",
+            "away_goals": "goals_against",
+        },
+        inplace=True,
+    )
+    home_rows["points"] = home_rows["result"].map({"H": 3, "D": 1, "A": 0})
+
+    # Datos desde el punto de vista del equipo visitante
+    away_rows = filtered_df[
+        ["season", "league", "away_team", "home_goals", "away_goals", "result"]
+    ].copy()
+    away_rows.rename(
+        columns={
+            "away_team": "team",
+            "away_goals": "goals_for",
+            "home_goals": "goals_against",
+        },
+        inplace=True,
+    )
+    away_rows["points"] = away_rows["result"].map({"A": 3, "D": 1, "H": 0})
+
+    # Unimos local + visitante
+    team_matches = pd.concat([home_rows, away_rows], ignore_index=True)
+
+    # Agregamos por equipo / liga / temporada
+    team_stats = (
+        team_matches
+        .groupby(["season", "league", "team"], as_index=False)
+        .agg(
+            matches=("goals_for", "count"),
+            goals_for=("goals_for", "sum"),
+            goals_against=("goals_against", "sum"),
+            points=("points", "sum"),
+        )
+    )
+
+    team_stats["goals_for_per_match"] = team_stats["goals_for"] / team_stats["matches"]
+    team_stats["goals_against_per_match"] = team_stats["goals_against"] / team_stats["matches"]
+    team_stats["points_per_match"] = team_stats["points"] / team_stats["matches"]
+
+    chart3 = (
+        alt.Chart(team_stats)
+        .mark_circle()
+        .encode(
+            x=alt.X("goals_for_per_match:Q", title="Goles a favor por partido"),
+            y=alt.Y("points_per_match:Q", title="Puntos por partido"),
+            size=alt.Size(
+                "goals_against_per_match:Q",
+                title="Goles en contra por partido",
+                legend=alt.Legend(title="Goles en contra/partido"),
+            ),
+            color=alt.Color("league:N", title="Liga"),
+            tooltip=[
+                "team",
+                "league",
+                "matches",
+                alt.Tooltip("goals_for:Q", title="Goles a favor"),
+                alt.Tooltip("goals_against:Q", title="Goles en contra"),
+                alt.Tooltip("points:Q", title="Puntos"),
+                alt.Tooltip("goals_for_per_match:Q", title="GF/partido", format=".2f"),
+                alt.Tooltip("goals_against_per_match:Q", title="GC/partido", format=".2f"),
+                alt.Tooltip("points_per_match:Q", title="Pts/partido", format=".2f"),
+            ],
+        )
+        .properties(width=900, height=400)
+    )
+
+    st.altair_chart(chart3, use_container_width=True)
+
+    st.markdown(
+        """
+        **Interpretación:**  
+        Cada punto representa un equipo en la temporada y filtros seleccionados.  
+        En el eje X vemos su capacidad ofensiva (goles a favor por partido) y en el eje Y su
+        rendimiento en puntos por partido.  
+        El tamaño del punto indica cuántos goles encaja por partido: equipos muy ofensivos
+        pero con puntos bajos y burbujas grandes suelen ser “cañoneros desordenados”, mientras que
+        equipos con burbuja pequeña y muchos puntos tienden a ser sólidos defensivamente.
+        """
+    )
+
+# ===========================
+# TAB 4: INSIGHTS EXTRA
+# ===========================
+with tab4:
+    st.subheader("Insights extra sobre las ligas")
+
+    # ---------- 4.1 Goles por partido según la estación del año ----------
+    st.markdown("### 🌦️ Goles por partido según la estación del año")
+
+    extra_df = filtered_df.copy()
+    m = extra_df["date"].dt.month
+
+    def month_to_season2(m_):
+        if m_ in [12, 1, 2]:
+            return "Invierno"
+        elif m_ in [3, 4, 5]:
+            return "Primavera"
+        elif m_ in [6, 7, 8]:
+            return "Verano"
+        else:
+            return "Otoño"
+
+    extra_df["season_label"] = m.apply(month_to_season2)
+
+    goals_by_season = (
+        extra_df
+        .groupby(["league", "season_label"], as_index=False)
+        .agg(
+            matches=("total_goals", "count"),
+            avg_goals_per_match=("total_goals", "mean"),
+        )
+    )
+
+    season_order = ["Invierno", "Primavera", "Verano", "Otoño"]
+
+    # ---- Global por estación ----
+    st.markdown("#### Comparación entre ligas por estación del año")
+
+    # Barras apiladas por liga
+    bars_season_global = (
+        alt.Chart(goals_by_season)
+        .mark_bar()
+        .encode(
+            x=alt.X("season_label:N", title="Estación", sort=season_order),
+            y=alt.Y("avg_goals_per_match:Q", title="Goles por partido", stack="zero"),
+            color=alt.Color("league:N", title="Liga"),
+            tooltip=[
+                "league",
+                "season_label",
+                alt.Tooltip("matches:Q", title="Partidos"),
+                alt.Tooltip("avg_goals_per_match:Q", title="Goles/partido", format=".2f"),
+            ],
+        )
+    )
+
+    # Totales por estación (suma de las barras apiladas)
+    totals = (
+        goals_by_season
+        .groupby("season_label", as_index=False)
+        .agg(total_gf=("avg_goals_per_match", "sum"))
+    )
+
+    text_totals = (
+        alt.Chart(totals)
+        .mark_text(dy=-10, fontSize=14, fontWeight="bold", color="white")
+        .encode(
+            x=alt.X("season_label:N", sort=season_order),
+            y=alt.Y("total_gf:Q"),
+            text=alt.Text("total_gf:Q", format=".2f"),
+        )
+    )
+
+    chart_season_global_gf = (bars_season_global + text_totals).properties(
+        width=900, height=300
+    )
+
+    st.altair_chart(chart_season_global_gf, use_container_width=True)
+
+    # ---- Por liga concreta ----
+    st.markdown("#### Perfil estacional de goles por liga")
+
+    liga_season_gf = st.selectbox(
+        "Selecciona liga para ver su perfil estacional:",
+        options=sorted(goals_by_season["league"].unique()),
+        key="liga_season_gf"
+    )
+
+    gf_liga = goals_by_season[goals_by_season["league"] == liga_season_gf]
+
+    base_season_liga = (
+        alt.Chart(gf_liga)
+        .encode(
+            x=alt.X("season_label:N", title="Estación", sort=season_order),
+            y=alt.Y("avg_goals_per_match:Q", title="Goles por partido"),
+            color=alt.Color("season_label:N", title="Estación"),
+            tooltip=[
+                "league",
+                "season_label",
+                alt.Tooltip("matches:Q", title="Partidos"),
+                alt.Tooltip("avg_goals_per_match:Q", title="Goles/partido", format=".2f"),
+            ],
+        )
+    )
+
+    bars_season_liga = base_season_liga.mark_bar()
+    text_season_liga = base_season_liga.mark_text(dy=-5).encode(
+        text=alt.Text("avg_goals_per_match:Q", format=".2f")
+    )
+
+    chart_season_liga_gf = (bars_season_liga + text_season_liga).properties(
+        width=900, height=300
+    )
+
+    st.altair_chart(chart_season_liga_gf, use_container_width=True)
+
+    st.markdown(
+        f"""
+        En este gráfico puedes analizar si **{liga_season_gf}** es más goleadora en invierno, 
+        si tiene picos en primavera, o si mantiene un comportamiento estable durante toda la temporada.
+        """
+    )
+
+    st.markdown("---")
+
+    # ------------------- 4.2 FORTALEZA CASA / FUERA -------------------
+    st.markdown("### 🏠 vs 🚍 Fortaleza en casa y fuera")
+
+    # Datos local
+    home_rows = filtered_df[
+        ["league", "home_team", "home_goals", "away_goals", "result"]
+    ].copy()
+    home_rows.rename(
+        columns={
+            "home_team": "team",
+            "home_goals": "goals_for",
+            "away_goals": "goals_against",
+        },
+        inplace=True,
+    )
+    home_rows["home_away"] = "Casa"
+    home_rows["points"] = home_rows["result"].map({"H": 3, "D": 1, "A": 0})
+
+    # Datos visitante
+    away_rows = filtered_df[
+        ["league", "away_team", "home_goals", "away_goals", "result"]
+    ].copy()
+    away_rows.rename(
+        columns={
+            "away_team": "team",
+            "away_goals": "goals_for",
+            "home_goals": "goals_against",
+        },
+        inplace=True,
+    )
+    away_rows["home_away"] = "Fuera"
+    away_rows["points"] = away_rows["result"].map({"A": 3, "D": 1, "H": 0})
+
+    # Unimos
+    teams_ha = pd.concat([home_rows, away_rows], ignore_index=True)
+
+    # Selector del tipo de vista
+    view_mode = st.radio(
+        "¿Qué quieres comparar?",
+        ["Por equipo (dentro de una liga)", "Por liga (media de puntos)"],
+        horizontal=True,
+    )
+
+    # --------------------------------------------------------------------
+    # VISTA 1: POR EQUIPO (TODOS LOS EQUIPOS ORDENADOS)
+    # --------------------------------------------------------------------
+    if "equipo" in view_mode:
+
+        team_strength = (
+            teams_ha
+            .groupby(["league", "team", "home_away"], as_index=False)
+            .agg(
+                matches=("points", "count"),
+                points=("points", "sum"),
+            )
+        )
+        team_strength["points_per_match"] = (
+            team_strength["points"] / team_strength["matches"]
+        )
+
+        liga_sel_strength = st.selectbox(
+            "Selecciona liga:",
+            options=sorted(team_strength["league"].unique()),
+            key="liga_sel_strength"
+        )
+
+        ts_liga = team_strength[team_strength["league"] == liga_sel_strength]
+
+        # Separar casa y fuera
+        ts_home = ts_liga[ts_liga["home_away"] == "Casa"].copy()
+        ts_away = ts_liga[ts_liga["home_away"] == "Fuera"].copy()
+
+        # Ordenar equipos por puntos/partido en casa (descendente)
+        ts_home = ts_home.sort_values("points_per_match", ascending=False)
+        # Ordenar equipos por puntos/partido fuera (descendente)
+        ts_away = ts_away.sort_values("points_per_match", ascending=False)
+
+        col_home, col_away = st.columns(2)
+
+        with col_home:
+            st.markdown("#### Puntos por partido en casa")
+
+            base_home = (
+                alt.Chart(ts_home)
+                .encode(
+                    x=alt.X(
+                        "team:N",
+                        title="Equipo",
+                        sort=ts_home["team"].tolist()
+                    ),
+                    y=alt.Y("points_per_match:Q", title="Pts/partido (casa)"),
+                    tooltip=[
+                        "team",
+                        alt.Tooltip("matches:Q", title="Partidos"),
+                        alt.Tooltip("points_per_match:Q", title="Pts/partido", format=".2f"),
+                    ],
+                )
+            )
+
+            bars_home = base_home.mark_bar()
+            text_home = base_home.mark_text(dy=-5).encode(
+                text=alt.Text("points_per_match:Q", format=".2f")
+            )
+
+            chart_home = (bars_home + text_home).properties(width=400, height=400)
+
+            st.altair_chart(chart_home, use_container_width=True)
+
+        with col_away:
+            st.markdown("#### Puntos por partido fuera")
+
+            base_away = (
+                alt.Chart(ts_away)
+                .encode(
+                    x=alt.X(
+                        "team:N",
+                        title="Equipo",
+                        sort=ts_away["team"].tolist()
+                    ),
+                    y=alt.Y("points_per_match:Q", title="Pts/partido (fuera)"),
+                    tooltip=[
+                        "team",
+                        alt.Tooltip("matches:Q", title="Partidos"),
+                        alt.Tooltip("points_per_match:Q", title="Pts/partido", format=".2f"),
+                    ],
+                )
+            )
+
+            bars_away = base_away.mark_bar()
+            text_away = base_away.mark_text(dy=-5).encode(
+                text=alt.Text("points_per_match:Q", format=".2f")
+            )
+
+            chart_away = (bars_away + text_away).properties(width=400, height=400)
+
+            st.altair_chart(chart_away, use_container_width=True)
+
+        st.markdown(
+            f"""
+            • En el gráfico de la izquierda ves qué equipos de **{liga_sel_strength}** han sido 
+            más fuertes en casa, ordenados de mayor a menor.  
+            • En el de la derecha, lo mismo pero fuera de casa.  
+
+            Esto te permite identificar:
+
+            - Equipos muy dependientes del factor campo.  
+            - Equipos que puntúan sorprendentemente bien fuera.  
+            - Equipos débiles en ambos contextos.
+            """
+        )
+
+    # --------------------------------------------------------------------
+    # VISTA 2: POR LIGA (MEDIA DE PUNTOS CASA VS FUERA)
+    # --------------------------------------------------------------------
+    else:
+
+        league_strength = (
+            teams_ha
+            .groupby(["league", "home_away"], as_index=False)
+            .agg(
+                matches=("points", "count"),
+                points=("points", "sum"),
+            )
+        )
+        league_strength["points_per_match"] = (
+            league_strength["points"] / league_strength["matches"]
+        )
+
+        base_league = (
+            alt.Chart(league_strength)
+            .encode(
+                x=alt.X("league:N", title="Liga"),
+                y=alt.Y("points_per_match:Q", title="Pts/partido"),
+                color=alt.Color(
+                    "home_away:N",
+                    title="Condición",
+                    scale=alt.Scale(domain=["Casa", "Fuera"], range=["#FFB347", "#4B9CD3"])
+                ),
+                tooltip=[
+                    "league",
+                    "home_away",
+                    alt.Tooltip("matches:Q", title="Partidos"),
+                    alt.Tooltip("points_per_match:Q", title="Pts/partido", format=".2f"),
+                ],
+            )
+        )
+
+        bars_league = base_league.mark_bar()
+        text_league = base_league.mark_text(dy=-5).encode(
+            text=alt.Text("points_per_match:Q", format=".2f")
+        )
+
+        chart_league_strength = (bars_league + text_league).properties(
+            width=900, height=350
+        )
+
+        st.altair_chart(chart_league_strength, use_container_width=True)
+
+        st.markdown(
+            """
+            Aquí comparas en qué ligas el factor campo es más determinante 
+            y en cuáles los equipos visitantes consiguen rascar más puntos.
+            """
+        )

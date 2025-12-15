@@ -1,0 +1,197 @@
+team_id,name,founded_year,stadium_id,league_id,coach_id,cresturl,name_norm
+77,Athletic Club,1898.0,61,3,61,https://crests.football-data.org/77.png,athletic club
+78,Club Atlético de Madrid,1903.0,62,3,62,https://crests.football-data.org/78.svg,club atlético de madrid
+79,CA Osasuna,1920.0,63,3,63,https://crests.football-data.org/79.svg,ca osasuna
+81,FC Barcelona,1899.0,64,3,64,https://crests.football-data.org/81.svg,fc barcelona
+82,Getafe CF,1946.0,65,3,65,https://crests.football-data.org/82.png,getafe cf
+83,Granada CF,1931.0,66,3,66,https://crests.football-data.org/83.svg,granada cf
+86,Real Madrid CF,1902.0,67,3,67,https://crests.football-data.org/86.png,real madrid cf
+87,Rayo Vallecano de Madrid,1924.0,68,3,68,https://crests.football-data.org/87.svg,rayo vallecano de madrid
+89,RCD Mallorca,1916.0,69,3,69,https://crests.football-data.org/89.png,rcd mallorca
+90,Real Betis Balompié,1907.0,70,3,70,https://crests.football-data.org/90.png,real betis balompié
+92,Real Sociedad de Fútbol,1903.0,71,3,71,https://crests.football-data.org/92.svg,real sociedad de fútbol
+94,Villarreal CF,1923.0,72,3,72,https://crests.football-data.org/94.png,villarreal cf
+95,Valencia CF,1919.0,73,3,73,https://crests.football-data.org/95.svg,valencia cf
+263,Deportivo Alavés,1921.0,74,3,74,https://crests.football-data.org/263.png,deportivo alavés
+264,Cádiz CF,1910.0,75,3,75,https://crests.football-data.org/264.png,cádiz cf
+267,UD Almería,1989.0,76,3,76,https://crests.football-data.org/267.png,ud almería
+1,1. FC Köln,1948.0,101,4,101,https://crests.football-data.org/1.png,1. fc köln
+2,TSG 1899 Hoffenheim,1921.0,102,4,102,https://crests.football-data.org/2.png,tsg 1899 hoffenheim
+3,Bayer 04 Leverkusen,1904.0,103,4,103,https://crests.football-data.org/3.png,bayer 04 leverkusen
+4,Borussia Dortmund,1909.0,104,4,104,https://crests.football-data.org/4.png,borussia dortmund
+5,FC Bayern München,1900.0,105,4,105,https://crests.football-data.org/5.svg,fc bayern münchen
+10,VfB Stuttgart,1893.0,106,4,106,https://crests.football-data.org/10.png,vfb stuttgart
+11,VfL Wolfsburg,1945.0,107,4,107,https://crests.football-data.org/11.svg,vfl wolfsburg
+12,SV Werder Bremen,1899.0,108,4,108,https://crests.football-data.org/12.svg,sv werder bremen
+15,1. FSV Mainz 05,1905.0,109,4,109,https://crests.football-data.org/15.png,1. fsv mainz 05
+16,FC Augsburg,1907.0,110,4,110,https://crests.football-data.org/16.png,fc augsburg
+17,SC Freiburg,1912.0,111,4,111,https://crests.football-data.org/17.svg,sc freiburg
+18,Borussia Mönchengladbach,1900.0,112,4,112,https://crests.football-data.org/18.png,borussia mönchengladbach
+19,Eintracht Frankfurt,1899.0,113,4,113,https://crests.football-data.org/19.svg,eintracht frankfurt
+28,1. FC Union Berlin,1906.0,114,4,114,https://crests.football-data.org/28.svg,1. fc union berlin
+36,VfL Bochum 1848,1849.0,115,4,115,https://crests.football-data.org/36.png,vfl bochum 1848
+44,1. FC Heidenheim 1846,1846.0,116,4,116,https://crests.football-data.org/44.svg,1. fc heidenheim 1846
+55,SV Darmstadt 98,1898.0,117,4,117,https://crests.football-data.org/55.png,sv darmstadt 98
+721,RB Leipzig,2009.0,118,4,118,https://crests.football-data.org/721.png,rb leipzig
+98,AC Milan,1899.0,41,2,41,https://crests.football-data.org/98.png,ac milan
+99,ACF Fiorentina,1926.0,42,2,42,https://crests.football-data.org/99.png,acf fiorentina
+100,AS Roma,1927.0,43,2,43,https://crests.football-data.org/100.png,as roma
+102,Atalanta BC,1904.0,44,2,44,https://crests.football-data.org/102.png,atalanta bc
+103,Bologna FC 1909,1909.0,45,2,45,https://crests.football-data.org/103.png,bologna fc 1909
+104,Cagliari Calcio,1920.0,46,2,46,https://crests.football-data.org/104.png,cagliari calcio
+107,Genoa CFC,1893.0,47,2,47,https://crests.football-data.org/107.png,genoa cfc
+108,FC Internazionale Milano,1908.0,41,2,48,https://crests.football-data.org/108.png,fc internazionale milano
+109,Juventus FC,1897.0,48,2,49,https://crests.football-data.org/109.png,juventus fc
+110,SS Lazio,1900.0,43,2,50,https://crests.football-data.org/110.png,ss lazio
+113,SSC Napoli,1904.0,49,2,51,https://crests.football-data.org/113.png,ssc napoli
+115,Udinese Calcio,1896.0,50,2,52,https://crests.football-data.org/115.png,udinese calcio
+445,Empoli FC,1920.0,51,2,53,https://crests.football-data.org/445.png,empoli fc
+57,Arsenal,1886.0,21,1,21,https://crests.football-data.org/57.png,arsenal
+58,Aston Villa,1872.0,22,1,22,https://crests.football-data.org/58.png,aston villa
+61,Chelsea,1905.0,23,1,23,https://crests.football-data.org/61.png,chelsea
+62,Everton,1878.0,24,1,24,https://crests.football-data.org/62.png,everton
+63,Fulham,1879.0,25,1,25,https://crests.football-data.org/63.svg,fulham
+64,Liverpool,1892.0,26,1,26,https://crests.football-data.org/64.png,liverpool
+65,Manchester City,1880.0,27,1,27,https://crests.football-data.org/65.png,manchester city
+66,Manchester United,1878.0,28,1,28,https://crests.football-data.org/66.png,manchester united
+67,Newcastle United,1881.0,29,1,29,https://crests.football-data.org/67.png,newcastle united
+73,Tottenham Hotspur,1882.0,30,1,30,https://crests.football-data.org/73.png,tottenham hotspur
+76,Wolverhampton Wanderers,1877.0,31,1,31,https://crests.football-data.org/76.svg,wolverhampton wanderers
+328,Burnley,1881.0,32,1,32,https://crests.football-data.org/328.png,burnley
+351,Nottingham Forest,1865.0,33,1,33,https://crests.football-data.org/351.png,nottingham forest
+354,Crystal Palace,1905.0,34,1,34,https://crests.football-data.org/354.png,crystal palace
+356,Sheffield United,,35,1,35,https://crests.football-data.org/356.svg,sheffield united
+389,Luton Town,1885.0,36,1,36,https://crests.football-data.org/389.png,luton town
+397,Brighton & Hove Albion,1898.0,37,1,37,https://crests.football-data.org/397.svg,brighton & hove albion
+402,Brentford,1889.0,38,1,38,https://crests.football-data.org/402.png,brentford
+563,West Ham United,1895.0,39,1,39,https://crests.football-data.org/563.png,west ham united
+1044,AFC Bournemouth,1890.0,40,1,40,https://crests.football-data.org/1044.png,afc bournemouth
+450,Hellas Verona FC,1903.0,52,2,54,https://crests.football-data.org/450.png,hellas verona fc
+455,US Salernitana 1919,1919.0,53,2,55,https://crests.football-data.org/455.png,us salernitana 1919
+470,Frosinone Calcio,1912.0,54,2,56,https://crests.football-data.org/470.png,frosinone calcio
+471,US Sassuolo Calcio,1920.0,55,2,57,https://crests.football-data.org/471.png,us sassuolo calcio
+586,Torino FC,1894.0,56,2,58,https://crests.football-data.org/586.png,torino fc
+5890,US Lecce,1908.0,57,2,59,https://crests.football-data.org/5890.png,us lecce
+5911,AC Monza,1912.0,58,2,60,https://crests.football-data.org/5911.png,ac monza
+275,UD Las Palmas,1949.0,77,3,77,https://crests.football-data.org/275.png,ud las palmas
+298,Girona FC,1930.0,78,3,78,https://crests.football-data.org/298.png,girona fc
+558,RC Celta de Vigo,1923.0,79,3,79,https://crests.football-data.org/558.svg,rc celta de vigo
+559,Sevilla FC,1905.0,80,3,80,https://crests.football-data.org/559.svg,sevilla fc
+511,Toulouse FC,1937.0,81,5,81,https://crests.football-data.org/511.png,toulouse fc
+512,Stade Brestois 29,1903.0,82,5,82,https://crests.football-data.org/512.png,stade brestois 29
+516,Olympique de Marseille,1898.0,83,5,83,https://crests.football-data.org/516.png,olympique de marseille
+518,Montpellier HSC,1970.0,84,5,84,https://crests.football-data.org/518.png,montpellier hsc
+521,Lille OSC,1944.0,85,5,85,https://crests.football-data.org/521.svg,lille osc
+522,OGC Nice,1904.0,86,5,86,https://crests.football-data.org/522.png,ogc nice
+523,Olympique Lyonnais,1896.0,87,5,87,https://crests.football-data.org/523.svg,olympique lyonnais
+524,Paris Saint-Germain FC,1904.0,88,5,88,https://crests.football-data.org/524.png,paris saint-germain fc
+525,FC Lorient,1926.0,89,5,89,https://crests.football-data.org/525.png,fc lorient
+529,Stade Rennais FC 1901,1901.0,90,5,90,https://crests.football-data.org/529.png,stade rennais fc 1901
+533,Le Havre AC,1872.0,91,5,91,https://crests.football-data.org/533.png,le havre ac
+541,Clermont Foot 63,1911.0,92,5,92,https://crests.football-data.org/541.svg,clermont foot 63
+543,FC Nantes,1943.0,93,5,93,https://crests.football-data.org/543.png,fc nantes
+545,FC Metz,1919.0,94,5,94,https://crests.football-data.org/545.svg,fc metz
+546,Racing Club de Lens,1906.0,95,5,95,https://crests.football-data.org/546.png,racing club de lens
+547,Stade de Reims,1909.0,96,5,96,https://crests.football-data.org/547.png,stade de reims
+548,AS Monaco FC,1919.0,97,5,97,https://crests.football-data.org/548.png,as monaco fc
+576,RC Strasbourg Alsace,1906.0,98,5,98,https://crests.football-data.org/576.png,rc strasbourg alsace
+5912,Man United,,,1,,,man united
+5913,Leeds,,,1,,,leeds
+5914,Brighton,,,1,,,brighton
+5915,Southampton,,,1,,,southampton
+5916,Leicester,,,1,,,leicester
+5917,Wolves,,,1,,,wolves
+5918,Watford,,,1,,,watford
+5919,Norwich,,,1,,,norwich
+5920,Newcastle,,,1,,,newcastle
+5921,West Ham,,,1,,,west ham
+5922,Tottenham,,,1,,,tottenham
+5923,Man City,,,1,,,man city
+5924,Valencia,,,3,,,valencia
+5925,Getafe,,,3,,,getafe
+5926,Cadiz,,,3,,,cadiz
+5927,Levante,,,3,,,levante
+5928,Mallorca,,,3,,,mallorca
+5929,Betis,,,3,,,betis
+5930,Alaves,,,3,,,alaves
+5931,Osasuna,,,3,,,osasuna
+5932,Espanol,,,3,,,espanol
+5933,Celta,,,3,,,celta
+5934,Ath Madrid,,,3,,,ath madrid
+5935,Barcelona,,,3,,,barcelona
+5936,Sociedad,,,3,,,sociedad
+5937,Sevilla,,,3,,,sevilla
+5938,Vallecano,,,3,,,vallecano
+5939,Elche,,,3,,,elche
+5940,Ath Bilbao,,,3,,,ath bilbao
+5941,Villarreal,,,3,,,villarreal
+5942,Granada,,,3,,,granada
+5943,M'gladbach,,,4,,,m'gladbach
+5944,Bayern Munich,,,4,,,bayern munich
+5945,Augsburg,,,4,,,augsburg
+5946,Hoffenheim,,,4,,,hoffenheim
+5947,Bielefeld,,,4,,,bielefeld
+5948,Freiburg,,,4,,,freiburg
+5949,Stuttgart,,,4,,,stuttgart
+5950,Greuther Furth,,,4,,,greuther furth
+5951,Union Berlin,,,4,,,union berlin
+5952,Leverkusen,,,4,,,leverkusen
+5953,Wolfsburg,,,4,,,wolfsburg
+5954,Bochum,,,4,,,bochum
+5955,Dortmund,,,4,,,dortmund
+5956,Ein Frankfurt,,,4,,,ein frankfurt
+5957,Mainz,,,4,,,mainz
+5958,FC Koln,,,4,,,fc koln
+5959,Hertha,,,4,,,hertha
+5960,Monaco,,,5,,,monaco
+5961,Nantes,,,5,,,nantes
+5962,Lyon,,,5,,,lyon
+5963,Brest,,,5,,,brest
+5964,Troyes,,,5,,,troyes
+5965,Paris SG,,,5,,,paris sg
+5966,Rennes,,,5,,,rennes
+5967,Lens,,,5,,,lens
+5968,Bordeaux,,,5,,,bordeaux
+5969,Clermont,,,5,,,clermont
+5970,Nice,,,5,,,nice
+5971,Reims,,,5,,,reims
+5972,St Etienne,,,5,,,st etienne
+5973,Lorient,,,5,,,lorient
+5974,Strasbourg,,,5,,,strasbourg
+5975,Angers,,,5,,,angers
+5976,Metz,,,5,,,metz
+5977,Lille,,,5,,,lille
+5978,Montpellier,,,5,,,montpellier
+5979,Marseille,,,5,,,marseille
+5980,Inter,,,2,,,inter
+5981,Genoa,,,2,,,genoa
+5982,Verona,,,2,,,verona
+5983,Sassuolo,,,2,,,sassuolo
+5984,Empoli,,,2,,,empoli
+5985,Lazio,,,2,,,lazio
+5986,Torino,,,2,,,torino
+5987,Atalanta,,,2,,,atalanta
+5988,Bologna,,,2,,,bologna
+5989,Salernitana,,,2,,,salernitana
+5990,Udinese,,,2,,,udinese
+5991,Juventus,,,2,,,juventus
+5992,Napoli,,,2,,,napoli
+5993,Venezia,,,2,,,venezia
+5994,Roma,,,2,,,roma
+5995,Fiorentina,,,2,,,fiorentina
+5996,Cagliari,,,2,,,cagliari
+5997,Spezia,,,2,,,spezia
+5998,Sampdoria,,,2,,,sampdoria
+5999,Milan,,,2,,,milan
+6000,Bournemouth,,,1,,,bournemouth
+6001,Nott'm Forest,,,1,,,nott'm forest
+6002,Valladolid,,,3,,,valladolid
+6003,Girona,,,3,,,girona
+6004,Almeria,,,3,,,almeria
+6005,Schalke 04,,,4,,,schalke 04
+6006,Ajaccio,,,5,,,ajaccio
+6007,Auxerre,,,5,,,auxerre
+6008,Toulouse,,,5,,,toulouse
+6009,Lecce,,,2,,,lecce
+6010,Monza,,,2,,,monza
+6011,Cremonese,,,2,,,cremonese
